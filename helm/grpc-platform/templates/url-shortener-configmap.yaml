@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-url-shortener-config
+  labels:
+    {{- include "grpc-platform.labels" . | nindent 4 }}
+data:
+  docker.yaml: |
+    env: {{ .Values.urlShortener.config.env | quote }}
+    storage_path: {{ .Values.urlShortener.storagePath | quote }}
+    app_secret: {{ .Values.urlShortener.config.appSecret | quote }}
+    http_server:
+      address: {{ .Values.urlShortener.config.address | quote }}
+      timeout: {{ .Values.urlShortener.config.timeout }}
+      idle_timeout: {{ .Values.urlShortener.config.idleTimeout }}
+    clients:
+      sso:
+        address: "{{ .Release.Name }}-sso:{{ .Values.sso.port }}"
+        timeout: {{ .Values.urlShortener.config.ssoTimeout }}
+        retriesCount: {{ .Values.urlShortener.config.ssoRetries }}

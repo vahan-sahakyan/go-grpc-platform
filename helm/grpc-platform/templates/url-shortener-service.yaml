@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-url-shortener
+  labels:
+    {{- include "grpc-platform.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-url-shortener
+  ports:
+    - port: {{ .Values.urlShortener.port }}
+      targetPort: {{ .Values.urlShortener.port }}
+  type: {{ .Values.urlShortener.serviceType }}

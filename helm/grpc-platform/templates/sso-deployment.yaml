@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-sso
+  labels:
+    app: {{ .Release.Name }}-sso
+    {{- include "grpc-platform.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-sso
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-sso
+    spec:
+      initContainers:
+        - name: migrator
+          image: {{ .Values.sso.image }}
+          imagePullPolicy: {{ .Values.sso.imagePullPolicy }}
+          command:
+            - ./migrator
+            - --storage-path={{ .Values.sso.storagePath }}
+            - --migrations-path={{ .Values.sso.migrationsPath }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: sso
+          image: {{ .Values.sso.image }}
+          imagePullPolicy: {{ .Values.sso.imagePullPolicy }}
+          command: ["./sso"]
+          args: ["--config", "/app/config/docker.yaml"]
+          ports:
+            - containerPort: {{ .Values.sso.port }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /app/config/docker.yaml
+              subPath: docker.yaml
+          readinessProbe:
+            tcpSocket:
+              port: {{ .Values.sso.port }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: {{ .Values.sso.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-sso-data
+        - name: config
+          configMap:
+            name: {{ .Release.Name }}-sso-config

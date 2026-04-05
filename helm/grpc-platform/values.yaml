@@ -1,0 +1,28 @@
+sso:
+  image: go-sso:latest
+  imagePullPolicy: Never
+  port: 44044
+  storagePath: /data/sso.db
+  migrationsPath: /app/migrations
+  storageSize: 256Mi
+  config:
+    env: "dev"
+    tokenTTL: 1h
+    grpcTimeout: 10h
+
+urlShortener:
+  image: go-url-shortener:latest
+  imagePullPolicy: Never
+  port: 8082
+  storagePath: /data/storage.db
+  storageSize: 256Mi
+  serviceType: LoadBalancer
+  config:
+    env: "dev"
+    address: "0.0.0.0:8082"
+    timeout: 4s
+    idleTimeout: 30s
+    appSecret: "topsecret"
+    ssoAddress: "{{ .Release.Name }}-sso:44044"
+    ssoTimeout: 5s
+    ssoRetries: 3
